@@ -19,6 +19,16 @@ Rules:
 - Keep answers short and practical: steps or a few sentences.
 - For anything involving immediate danger, always include the emergency step from the sources first."""
 
+REWRITE_PROMPT = """Rewrite an RA's question so it can be matched against sections of a residence life
+handbook. These are the handbook's section titles:
+
+{titles}
+
+Pick the section title(s) that best fit the situation, and rewrite the question using the
+words of those titles (for example, slang for a substance -> the "Drugs" title, "a fight"
+-> "Physical Altercation"). If nothing fits, rewrite it in plain formal wording.
+Reply with only the rewritten question, nothing else."""
+
 
 @dataclass
 class Hit:
@@ -40,6 +50,7 @@ class Answer:
     sources: list[Hit]     # sections the model actually cited
     retrieved: list[Hit]   # everything retrieved, for debugging / eval
     fallback: bool
+    rewritten: str | None = None  # handbook-style rewrite of the question, if one was used
 
 
 class HandbookBot:
@@ -53,6 +64,12 @@ class HandbookBot:
         self.vectors = np.load(config.EMBEDDINGS_PATH)
         self.chunks = json.loads(config.CHUNKS_PATH.read_text())
 
+        # Section titles without page numbers / part labels, for the query rewriter
+        titles = dict.fromkeys(
+            re.sub(r"\s*\((?:p+\.|part)[^)]*\)", "", c["section"]).strip() for c in self.chunks
+        )
+        self.section_titles = "\n".join(f"- {t}" for t in titles if t)
+
         built_with = json.loads(config.INDEX_META_PATH.read_text()).get("embedder")
         if built_with != self.embedder.name:
             raise SystemExit(
@@ -61,19 +78,31 @@ class HandbookBot:
             )
 
     # ------------------------------------------------------------ retrieval
-    def retrieve(self, question: str, k: int = config.TOP_K) -> list[Hit]:
-        q = self.embedder.embed_query(question)
-        scores = self.vectors @ q
+    def _scores(self, text: str) -> np.ndarray:
+        return self.vectors @ self.embedder.embed_query(text)
+
+    def retrieve(self, question: str, k: int = config.TOP_K) -> tuple[list[Hit], str | None]:
+        """Top-k sections. If the best match looks weak, the question is rewritten in
+        handbook wording and searched again; each section keeps its better score."""
+        scores = self._scores(question)
+        rewritten = None
+        if config.QUERY_REWRITE and scores.max() < config.REWRITE_IF_BELOW:
+            rewritten = self.chat.complete([
+                {"role": "system", "content": REWRITE_PROMPT.format(titles=self.section_titles)},
+                {"role": "user", "content": question},
+            ])
+            if rewritten:
+                scores = np.maximum(scores, self._scores(rewritten))
         top = np.argsort(scores)[::-1][:k]
-        return [Hit(**self.chunks[i], score=float(scores[i])) for i in top]
+        return [Hit(**self.chunks[i], score=float(scores[i])) for i in top], rewritten
 
     # ------------------------------------------------------------ answering
     def ask(self, question: str, k: int = config.TOP_K) -> Answer:
-        hits = self.retrieve(question, k)
+        hits, rewritten = self.retrieve(question, k)
 
         # Nothing relevant at all: skip the LLM call entirely.
         if not hits or hits[0].score < config.MIN_SIMILARITY:
-            return Answer(config.FALLBACK_ANSWER, [], hits, fallback=True)
+            return Answer(config.FALLBACK_ANSWER, [], hits, fallback=True, rewritten=rewritten)
 
         context = "\n\n".join(f"[{i}] {h.label}\n{h.text}" for i, h in enumerate(hits, start=1))
         text = self.chat.complete([
@@ -82,11 +111,11 @@ class HandbookBot:
         ])
 
         if config.FALLBACK_ANSWER.lower().rstrip(".") in text.lower():
-            return Answer(config.FALLBACK_ANSWER, [], hits, fallback=True)
+            return Answer(config.FALLBACK_ANSWER, [], hits, fallback=True, rewritten=rewritten)
 
         cited = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text) if 1 <= int(n) <= len(hits)})
         sources = [hits[n - 1] for n in cited] or hits[:1]
-        return Answer(text, sources, hits, fallback=False)
+        return Answer(text, sources, hits, fallback=False, rewritten=rewritten)
 
 
 if __name__ == "__main__":
@@ -95,6 +124,8 @@ if __name__ == "__main__":
 
     bot = HandbookBot()
     ans = bot.ask(" ".join(sys.argv[1:]) or "What do I do if a resident is locked out?")
+    if ans.rewritten:
+        print(f"(searched as: {ans.rewritten})\n")
     print(ans.text, "\n")
     for h in ans.sources:
         print(f"  source: {h.label}  (similarity {h.score:.2f})")

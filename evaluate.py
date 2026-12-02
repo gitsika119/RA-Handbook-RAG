@@ -99,6 +99,7 @@ def run(label: str, bot: HandbookBot | None = None, questions_path: Path = QUEST
             "retrieval_hit": retrieval_hit,
             "top_section": ans.retrieved[0].label if ans.retrieved else "",
             "top_score": round(ans.retrieved[0].score, 3) if ans.retrieved else "",
+            "rewritten_as": ans.rewritten or "",
             "bot_answer": ans.text,
             "expected_answer": q["expected_answer"],
             "reason": reason,
@@ -124,6 +125,7 @@ def run(label: str, bot: HandbookBot | None = None, questions_path: Path = QUEST
         "embedder": bot.embedder.name,
         "chat_model": bot.chat.name,
         "top_k": config.TOP_K,
+        "query_rewrite": config.QUERY_REWRITE,
         "min_similarity": config.MIN_SIMILARITY,
         "max_chunk_chars": config.MAX_CHUNK_CHARS,
     }
@@ -139,17 +141,19 @@ def run(label: str, bot: HandbookBot | None = None, questions_path: Path = QUEST
         w.writerows(rows)
 
     history_path = config.RESULTS_DIR / "history.csv"
-    previous = None
+    past = []
     if history_path.exists():
         with history_path.open(newline="", encoding="utf-8") as f:
             past = list(csv.DictReader(f))
-            previous = past[-1] if past else None
-    new = not history_path.exists()
-    with history_path.open("a", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=summary.keys())
-        if new:
-            w.writeheader()
-        w.writerow(summary)
+    previous = past[-1] if past else None
+    # Rewrite the whole file so new settings columns line up with older runs.
+    fields = list(summary.keys())
+    for row in past:
+        fields += [k for k in row if k not in fields]
+    with history_path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=fields, restval="")
+        w.writeheader()
+        w.writerows(past + [summary])
 
     # -------------------------------------------------- report
     print(f"\n=== {label} ===")

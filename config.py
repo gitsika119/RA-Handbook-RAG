@@ -44,7 +44,7 @@ RESULTS_DIR = ROOT / "results"             # evaluation runs
 #   "openai" -> needs OPENAI_API_KEY (paid)
 EMBED_PROVIDER = os.getenv("EMBED_PROVIDER", "local")
 LOCAL_EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-# Upgrade experiment for later: "BAAI/bge-small-en-v1.5" (usually better at search)
+# Upgrade experiment for later: "BAAI/bge-small-en-v1.5" (usually better at search)//FAIL
 OPENAI_EMBED_MODEL = "text-embedding-3-small"
 
 # Answers (the chat model). All of these speak the OpenAI API, so the code is the same.
@@ -87,6 +87,11 @@ MIN_CHUNK_CHARS = 40     # drop near-empty sections (e.g. a heading with no text
 
 # ------------------------------------------------------------------ retrieval
 TOP_K = 3
+# Query rewriting: if the best match scores below REWRITE_IF_BELOW, the chat model rewrites
+# the question in handbook wording ("weed" -> "drugs") and searches again. Only weak
+# searches pay for the extra call. Tune REWRITE_IF_BELOW with the eval's top_score column.
+QUERY_REWRITE = True
+REWRITE_IF_BELOW = 0.5
 # If even the best section scores below this cosine similarity, skip the chat model
 # and say "not sure": the documents almost certainly don't cover the question.
 # Good values depend on the embedding model. evaluate.py prints a suggested value.

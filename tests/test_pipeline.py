@@ -54,7 +54,9 @@ class FakeOpenAIClient:
             err.status_code = self.fail_status
             raise err
         system, user = messages[0]["content"], messages[-1]["content"]
-        if "grading" in system:  # the eval judge, answering in a messy-but-valid way
+        if "Rewrite" in system:  # query rewriting: translate casual words to handbook terms
+            content = user.lower().replace("stuck", "lockout master key").replace("weed", "drugs")
+        elif "grading" in system:  # the eval judge, answering in a messy-but-valid way
             content = '```json\n{"correct": true, "reason": "fake judge"}\n```'
         else:  # the answerer: echo source 1 with a citation
             first = user.split("[1]", 1)[1].split("\n\n[2]", 1)[0]
@@ -195,3 +197,41 @@ def test_public_handbook_has_no_internal_oncall_numbers():
     for f in config.PUBLIC_DIR.iterdir():
         if f.suffix.lower() in {".md", ".txt", ".csv"}:
             assert not re.search(r"777[-\s.]?\d{4}", f.read_text(encoding="utf-8")), f"internal number in {f.name}"
+
+
+def test_query_rewrite_rescues_weak_search(bot, monkeypatch):
+    """A casual question with no handbook words gets rewritten and finds the right section."""
+    monkeypatch.setattr(config, "QUERY_REWRITE", True)
+    monkeypatch.setattr(config, "REWRITE_IF_BELOW", 0.99)
+    ans = bot.ask("resident stuck outside their door")
+    assert ans.rewritten and "lockout" in ans.rewritten
+    assert "Lockouts" in ans.retrieved[0].section
+
+
+def test_no_rewrite_when_search_is_strong(bot, monkeypatch):
+    monkeypatch.setattr(config, "QUERY_REWRITE", True)
+    monkeypatch.setattr(config, "REWRITE_IF_BELOW", 0.0)
+    assert bot.ask("resident locked out lockout master key").rewritten is None
+
+
+def test_history_merges_new_columns(bot):
+    import csv, evaluate
+    qs = config.ROOT / "eval" / "questions.csv"
+    evaluate.run("one", bot=bot, questions_path=qs)
+    hist = config.RESULTS_DIR / "history.csv"
+    rows = list(csv.DictReader(hist.open(encoding="utf-8")))
+    rows[0].pop("query_rewrite")  # simulate an old run without the new column
+    with hist.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=rows[0].keys()); w.writeheader(); w.writerows(rows)
+    evaluate.run("two", bot=bot, questions_path=qs)
+    rows = list(csv.DictReader(hist.open(encoding="utf-8")))
+    assert [r["label"] for r in rows] == ["one", "two"] and rows[1]["query_rewrite"] == "True"
+
+
+def test_rewriter_sees_clean_section_titles(bot):
+    """The rewrite prompt lists the handbook's titles, without page numbers or part labels."""
+    from rag import REWRITE_PROMPT
+    titles = bot.section_titles
+    assert "- 3. Lockouts" in titles and "- Fire Alarm" in titles
+    assert "(p." not in titles and "(part" not in titles
+    assert "{titles}" not in REWRITE_PROMPT.format(titles=titles)

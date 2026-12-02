@@ -106,6 +106,7 @@ if question:
         "fallback": ans.fallback,
         "top_section": ans.retrieved[0].label if ans.retrieved else "",
         "top_score": round(ans.retrieved[0].score, 3) if ans.retrieved else "",
+        "rewritten_as": ans.rewritten or "",
     })
     st.session_state.history.append({
         "question": question,
