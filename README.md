@@ -3,6 +3,8 @@
 Ask an RA on-call question, get the answer from the handbook with the section it came from.
 
 ## [Try it!](https://ra-handbook-rag.streamlit.app/)
+<img width="1902" height="878" alt="image" src="https://github.com/user-attachments/assets/a2d759f5-982b-418a-b572-3e03d9cd2448" />
+
 
 Heads up: it can be slow. It runs on a free model, so it gets rate-limited and retries.
 
