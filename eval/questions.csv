@@ -1,0 +1,21 @@
+question,expected_answer,expected_section,answerable
+"A resident is locked out of their room, what do I do?","Verify identity with student ID or the room roster, sign out the master key from the front desk, open the door, and return the key within 15 minutes.",Lockouts,yes
+How many free lockouts does a resident get?,"Two free lockouts per semester; a $25 fee starts with the third.",Lockouts,yes
+Can I give the master key to a resident so they can let themselves in?,"No, RAs must never lend the master key to a resident.",Lockouts,yes
+When do quiet hours start on a Tuesday?,10:00 PM (quiet hours are 10 PM to 8 AM Sunday through Thursday).,Noise,yes
+What happens with a second noise complaint on the same night?,It is documented with an incident report (the first complaint gets a verbal warning).,Noise,yes
+How long can someone have an overnight guest?,"Up to three consecutive nights and no more than six nights per month, with roommate agreement.",Guest,yes
+How soon do I need to submit an incident report?,"Within 24 hours, through the online Residence Life portal. Injury, police, or hospital transport incidents must also be phoned to the RLC immediately.",Incident Reports,yes
+What times are rounds on a Friday night?,"8:00 PM, 10:00 PM, midnight, and an extra round at 2:00 AM.",Rounds,yes
+I want to swap my duty shift with another RA. How?,"Both RAs agree and enter the swap in the duty calendar at least 48 hours before the shift; same-day swaps need RLC approval by phone.",Swapping Duty,yes
+I found residents drinking in a room. What should I do?,"Have residents pour out the alcohol themselves, record the names of everyone present, and submit an incident report. Do not confiscate or handle the alcohol.",Alcohol,yes
+A resident is passed out and breathing really slowly after drinking,"Call 911 immediately, then call the RLC.",Alcohol,yes
+The bathroom on my floor is flooding,Call the 24-hour facilities line at 555-0142 (emergency maintenance is called in by the RA).,Maintenance,yes
+A resident told me they're thinking about hurting themselves,"Stay with the resident if safe and call the RLC on-call line at 555-0199; call 911 first if there is immediate danger. Do not promise confidentiality.",Mental Health,yes
+The fire alarm is going off. Where do we go?,"Evacuate by the nearest stairwell (not the elevator) to the north parking lot assembly point, at least 100 feet from the building; no re-entry until the fire department gives the all-clear.",Fire Alarm,yes
+Where should residents go during a tornado warning?,"The basement hallway, or an interior room on the lowest floor away from windows if there's no basement; stay until the warning expires.",Severe Weather,yes
+Someone is stuck in the elevator during a power outage,Call 911 and stay in voice contact with them; also call the facilities line at 555-0142.,Power Outage,yes
+Can residents use candles when the power is out?,"No, candles are not allowed in residence halls at any time; use flashlights.",Power Outage,yes
+What's the parking permit fee for residents?,,,no
+How do I request reimbursement for floor program supplies?,,,no
+What's the Wi-Fi password for the building?,,,no

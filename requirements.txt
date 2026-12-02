@@ -1,0 +1,7 @@
+openai>=1.40              # also used to talk to Groq / Gemini / Ollama
+sentence-transformers>=3.0   # free local embeddings (installs PyTorch, a big download)
+streamlit>=1.38
+numpy>=1.26
+pypdf>=4.0
+python-dotenv>=1.0
+pytest>=8.0

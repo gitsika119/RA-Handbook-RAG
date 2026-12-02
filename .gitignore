@@ -1,0 +1,17 @@
+# secrets
+.env
+.streamlit/secrets.toml
+
+# generated
+index/*
+!index/.gitkeep
+logs/*
+!logs/.gitkeep
+results/*
+!results/.gitkeep
+__pycache__/
+.pytest_cache/
+.venv/
+
+# reslife material
+data/private/
