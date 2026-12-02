@@ -1,17 +1,28 @@
 # RA Handbook Assistant
 
-An RA types a question and gets an answer drawn only from Residence Life documents,
-with the source section shown. If the documents don't cover the question, it says
-*"I'm not sure, check with your supervisor."*
+Ask an RA on-call question, get the answer from the handbook with the section it came from.
 
-Built with Python, NumPy vector search, and Streamlit. **Runs for free because I'm broke:** embeddings are
-computed locally with sentence-transformers, and answers come from Google Gemini's free
-tier (through the OpenAI Python library). The chat provider is a one-line switch between
-Gemini, Groq, Ollama (fully local) and OpenAI.
+## [Try it!](https://ra-handbook-rag.streamlit.app/)
 
-> The documents in `data/docs/` are **fictional sample data**. Real Residence Life
-> documents should only be used with supervisor approval, and kept out of the public
-> repo (see "Using real documents" below).
+Heads up: it can be slow. It runs on a free model, so it gets rate-limited and retries.
+
+## How it works
+
+Splits the handbook by section, finds the 3 closest matches to your question, and answers only from those.
+
+## When it doesn't know
+
+If the handbook doesn't cover it, it says "I'm not sure, check with your supervisor" instead of guessing.
+
+## Evaluation
+
+`evaluate.py` scores it on a set of real RA questions, including ones it should decline.
+
+## Stack
+
+Python, Streamlit, NumPy, sentence-transformers, Gemini (free tier).
+
+---
 
 ## Setup (about 10 minutes)
 
@@ -62,8 +73,6 @@ Set these in `.env`, then re-run `python ingest.py` if you changed the embedder
 | `CHAT_PROVIDER` | `gemini` (default), `groq`, `ollama`, `openai` | Gemini: free key from Google AI Studio; free-tier inputs may be used to improve Google's products. Groq: free, no card, doesn't train on your data. Ollama: fully offline and private (install Ollama, then `ollama pull llama3.1`). OpenAI: paid. |
 | `EMBED_PROVIDER` | `local` (default), `openai` | Local is free and private. |
 
-Comparing providers on the same eval set is a strong interview story in itself
-("I benchmarked a free open-weight model against GPT-4o on 20 real questions").
 
 **Free-tier rate limits:** free plans limit requests per minute, so an eval run
 may pause now and then ("rate limited, waiting 10s..."). That's expected; it carries
