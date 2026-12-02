@@ -63,7 +63,7 @@ CHAT_PROVIDERS = {
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
         "key_env": "GEMINI_API_KEY",
-        "model": "gemini-flash-latest",  # alias Google keeps pointed at the current Flash model
+        "model": "gemini-3.5-flash-lite",
         # Gemini "thinks" before answering; handbook lookups don't need much of it, and
         # low effort makes replies noticeably faster.
         "extra": {"reasoning_effort": "low"},
